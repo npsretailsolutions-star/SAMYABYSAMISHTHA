@@ -12,6 +12,7 @@ import {
   COD_CHARGE,
 } from "@/lib/constants";
 import { trackWithServer } from "@/lib/metaPixel";
+import { trackFunnel } from "@/lib/funnel";
 import { computeAutoPricing } from "@/lib/offers";
 import { useOffers } from "@/components/OffersProvider";
 
@@ -47,6 +48,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (pixelSent.current || items.length === 0) return;
     pixelSent.current = true;
+    trackFunnel("checkout_view", `${items.length} items, ${formatINR(subtotal)}`);
     trackWithServer("InitiateCheckout", {
       content_ids: items.map((i) => i.productId),
       content_type: "product",
@@ -87,7 +89,11 @@ export default function CheckoutPage() {
   }, [customer]);
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "RAZORPAY">("RAZORPAY");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorState] = useState<string | null>(null);
+  const setError = (msg: string | null) => {
+    setErrorState(msg);
+    if (msg) trackFunnel("checkout_error", msg);
+  };
 
   const hasGiftItem = items.some((i) => i.isGiftItem);
 
@@ -259,6 +265,7 @@ export default function CheckoutPage() {
       setSubmitting(false);
       return;
     }
+    trackFunnel("order_placed", "COD");
     clearCart();
     router.push(`/order-confirmation/${data.order.orderNumber}`);
   };
@@ -283,6 +290,7 @@ export default function CheckoutPage() {
       return;
     }
 
+    let paymentFailed = false;
     const razorpay = new window.Razorpay({
       key: createData.keyId,
       amount: createData.amount,
@@ -319,21 +327,31 @@ export default function CheckoutPage() {
           setSubmitting(false);
           return;
         }
+        trackFunnel("order_placed", "Online");
         clearCart();
         router.push(`/order-confirmation/${verifyData.order.orderNumber}`);
       },
       modal: {
         ondismiss: () => {
+          if (paymentFailed) return; // failure message already shown
+          trackFunnel("payment_cancelled");
+          setErrorState(
+            "Payment was not completed. You can try again, or choose Cash on Delivery below."
+          );
           setSubmitting(false);
         },
       },
     });
 
-    razorpay.on("payment.failed", () => {
-      setError("Payment failed. Please try again or choose Cash on Delivery.");
+    razorpay.on("payment.failed", (resp: unknown) => {
+      paymentFailed = true;
+      const reason = (resp as { error?: { description?: string; reason?: string } })?.error;
+      trackFunnel("payment_failed", reason?.description || reason?.reason || "unknown");
+      setErrorState("Payment failed. Please try again or choose Cash on Delivery.");
       setSubmitting(false);
     });
 
+    trackFunnel("payment_open");
     razorpay.open();
   };
 
@@ -344,6 +362,7 @@ export default function CheckoutPage() {
       setError("Please enter a valid 6-digit pincode.");
       return;
     }
+    trackFunnel("checkout_submit", paymentMethod === "COD" ? "COD" : "Online");
     setSubmitting(true);
     setError(null);
     try {

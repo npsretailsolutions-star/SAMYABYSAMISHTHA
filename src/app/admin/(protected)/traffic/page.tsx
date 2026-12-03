@@ -62,6 +62,36 @@ export default async function AdminTrafficPage({
       }),
     ]);
 
+  // Checkout funnel (tracked since 3 Dec 2026) for the selected range.
+  const FUNNEL_STEPS = [
+    { key: "checkout_view", label: "Opened checkout page" },
+    { key: "checkout_submit", label: "Clicked Place Order / Pay" },
+    { key: "payment_open", label: "Online payment window opened" },
+    { key: "payment_cancelled", label: "Closed payment window without paying" },
+    { key: "payment_failed", label: "Payment failed (bank/UPI)" },
+    { key: "checkout_error", label: "Saw an error message" },
+    { key: "order_placed", label: "Order placed" },
+  ] as const;
+  const funnelWhere = { createdAt: { gte: rangeStart, lte: rangeEnd } };
+  const [funnelCounts, funnelProblems] = await Promise.all([
+    prisma.pageView.groupBy({
+      by: ["eventType"],
+      where: { ...funnelWhere, eventType: { in: FUNNEL_STEPS.map((f) => f.key) } },
+      _count: { eventType: true },
+    }),
+    prisma.pageView.groupBy({
+      by: ["eventType", "meta"],
+      where: { ...funnelWhere, eventType: { in: ["checkout_error", "payment_failed"] } },
+      _count: { meta: true },
+      orderBy: { _count: { meta: "desc" } },
+      take: 10,
+    }),
+  ]);
+  const funnel = FUNNEL_STEPS.map((f) => ({
+    ...f,
+    count: funnelCounts.find((c) => c.eventType === f.key)?._count.eventType ?? 0,
+  }));
+
   const abandonedCarts = await prisma.abandonedCart.findMany({
     where: { OR: [{ subtotal: { gt: 0 } }, { recoveredAt: { not: null } }] },
     orderBy: { updatedAt: "desc" },
@@ -216,6 +246,40 @@ export default async function AdminTrafficPage({
             </div>
           )}
         </div>
+      </div>
+
+      <div className="mt-6 rounded-2xl bg-white p-6 shadow-card">
+        <h2 className="font-serif text-base font-semibold text-brand-teal mb-1">
+          Checkout Funnel {hasFilter ? "(Selected Range)" : "(Last 30 Days)"}
+        </h2>
+        <p className="text-xs text-brand-teal/60 mb-4">
+          Where people stop during checkout. Counts are events (one person can open checkout several times).
+          Tracking started 3 Dec 2026.
+        </p>
+        <div className="space-y-2">
+          {funnel.map((f) => (
+            <div key={f.key} className="flex items-center justify-between text-sm">
+              <span className="text-brand-teal">{f.label}</span>
+              <span className="font-semibold text-brand-teal">{f.count}</span>
+            </div>
+          ))}
+        </div>
+        {funnelProblems.length > 0 && (
+          <div className="mt-5">
+            <p className="text-sm font-medium text-brand-teal mb-2">Most common errors / payment failures</p>
+            <div className="space-y-1.5">
+              {funnelProblems.map((p, i) => (
+                <div key={i} className="flex items-start justify-between gap-4 text-xs">
+                  <span className="text-brand-teal/80">
+                    {p.eventType === "payment_failed" ? "Payment failed: " : ""}
+                    {p.meta || "—"}
+                  </span>
+                  <span className="font-semibold text-brand-teal">{p._count.meta}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mt-6 rounded-2xl bg-white p-6 shadow-card">

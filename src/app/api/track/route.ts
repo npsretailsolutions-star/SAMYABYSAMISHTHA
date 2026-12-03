@@ -6,7 +6,19 @@ import { processAbandonedCarts } from "@/lib/abandonedCart";
 const schema = z.object({
   path: z.string().min(1).max(500),
   referrer: z.string().max(500).optional(),
-  eventType: z.enum(["pageview", "add_to_cart"]).optional(),
+  eventType: z
+    .enum([
+      "pageview",
+      "add_to_cart",
+      "checkout_view",
+      "checkout_submit",
+      "payment_open",
+      "payment_cancelled",
+      "payment_failed",
+      "checkout_error",
+      "order_placed",
+    ])
+    .optional(),
   meta: z.string().max(300).optional(),
 });
 

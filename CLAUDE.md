@@ -104,7 +104,12 @@ and give the owner a one-line console script that POSTs to `/api/admin/bulk-impo
 - `OfferProgress` ("Add ₹X more to unlock N% off") in cart page + cart drawer, from running PERCENT offers.
 - Checkout shows the online-payment saving (prepaid % + no ₹49 COD) and a "switch to online" nudge when COD is chosen.
 - `AddToCartButtons`: mobile-only sticky bottom bar (price + Add + Buy Now) after the main buttons scroll away.
-- Checkout pincode → City/State autofill via `/api/pincode/[pin]` (India Post api.postalpincode.in, cached a week).
+- Checkout pincode → City/State autofill via `/api/pincode/[pin]` (India Post api.postalpincode.in, cached a week);
+  unknown pincode shows "Invalid pincode" and blocks the order (not when the lookup service is down).
+- Checkout funnel (`src/lib/funnel.ts` → `/api/track` PageView events checkout_view, checkout_submit, payment_open,
+  payment_cancelled, payment_failed, checkout_error (meta = message), order_placed) → Admin → Traffic "Checkout Funnel".
+- Known gap: Razorpay orders are created only in `/api/razorpay/verify` from the browser; if the tab closes after
+  payment, money is taken but no order exists. Fix = Razorpay webhook (payment.captured) + stored pending checkout.
 
 ## Gotchas learned
 - Products with variants (colours/sizes): stock lives on `ProductVariant`; `ProductCard` and the product page show/
