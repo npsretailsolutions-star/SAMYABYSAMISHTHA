@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { quoteOrder, OrderValidationError } from "@/lib/orders";
 import { getRazorpay } from "@/lib/razorpay";
+import { getCustomerSession } from "@/lib/auth";
+import { currentRequestContext } from "@/lib/metaCapi";
+import { isWelcomeEligible } from "@/lib/welcome";
+import { savePendingCheckout } from "@/lib/razorpayFulfil";
 
 const schema = z.object({
   couponCode: z.string().optional(),
@@ -16,6 +20,15 @@ const schema = z.object({
       })
     )
     .min(1),
+  // Shipping details — saved so the order can be created even if the customer's browser closes after paying.
+  customerName: z.string().min(2).optional(),
+  email: z.string().email().optional(),
+  phone: z.string().min(8).optional(),
+  address: z.string().min(5).optional(),
+  city: z.string().min(2).optional(),
+  state: z.string().min(2).optional(),
+  pincode: z.string().min(4).optional(),
+  notes: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -38,6 +51,28 @@ export async function POST(req: NextRequest) {
       currency: "INR",
       receipt: `rcpt_${Date.now()}`,
     });
+
+    const d = parsed.data;
+    if (d.customerName && d.email && d.phone && d.address && d.city && d.state && d.pincode) {
+      await savePendingCheckout(razorpayOrder.id, {
+        shipping: {
+          customerName: d.customerName,
+          email: d.email,
+          phone: d.phone,
+          address: d.address,
+          city: d.city,
+          state: d.state,
+          pincode: d.pincode,
+          notes: d.notes,
+        },
+        items: d.items,
+        couponCode: d.couponCode,
+        customerId: getCustomerSession()?.id ?? null,
+        amount: quote.total,
+        meta: currentRequestContext(),
+        welcomeEligible: await isWelcomeEligible(),
+      });
+    }
 
     return NextResponse.json({
       razorpayOrderId: razorpayOrder.id,

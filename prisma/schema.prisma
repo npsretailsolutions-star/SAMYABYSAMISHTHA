@@ -277,3 +277,17 @@ model AbandonedCart {
 
   @@index([updatedAt])
 }
+
+// Checkout details saved when a Razorpay order is created, so the order can be created after payment from either
+// the browser (/api/razorpay/verify) or Razorpay's webhook (/api/razorpay/webhook) — whichever arrives first.
+model PendingCheckout {
+  id                String   @id @default(cuid())
+  razorpayOrderId   String   @unique
+  razorpayPaymentId String?
+  payload           String // JSON: shipping, items, couponCode, customerId, request context for Meta
+  status            String   @default("PENDING") // PENDING, PROCESSING, DONE, FAILED
+  orderNumber       String?
+  error             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}

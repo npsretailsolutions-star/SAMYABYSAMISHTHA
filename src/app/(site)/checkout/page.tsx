@@ -281,7 +281,8 @@ export default function CheckoutPage() {
     const createRes = await fetch("/api/razorpay/create-order", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ couponCode: appliedCoupon?.code, items: cartItems }),
+      // Shipping details go along so the order is created even if this tab closes right after paying.
+      body: JSON.stringify({ ...form, couponCode: appliedCoupon?.code, items: cartItems }),
     });
     const createData = await createRes.json();
     if (!createRes.ok) {

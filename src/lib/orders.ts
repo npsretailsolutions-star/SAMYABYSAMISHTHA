@@ -6,7 +6,7 @@ import { getActiveOffers } from "@/lib/offersServer";
 import { sendOrderNotificationEmail, sendCustomerOrderConfirmationEmail } from "@/lib/email";
 import type { Product, ProductVariant } from "@prisma/client";
 import { markCartRecovered } from "@/lib/abandonedCart";
-import { sendMetaEvent } from "@/lib/metaCapi";
+import { sendMetaEvent, type CapiRequestContext } from "@/lib/metaCapi";
 
 export class OrderValidationError extends Error {
   status: number;
@@ -43,7 +43,9 @@ export type OrderQuote = {
 export async function quoteOrder(
   items: CartItemInput[],
   couponCode?: string,
-  paymentMethod: "COD" | "RAZORPAY" = "RAZORPAY"
+  paymentMethod: "COD" | "RAZORPAY" = "RAZORPAY",
+  /** Subscriber status decided earlier (webhook: no visitor cookies). Default: read from this request's cookie. */
+  welcomeEligibleOverride?: boolean
 ): Promise<OrderQuote> {
   const productIds = items.map((i) => i.productId);
   const products = await prisma.product.findMany({
@@ -92,7 +94,10 @@ export async function quoteOrder(
 
   // Automatic offers managed in Admin → Coupons: flat-price bundles are final (they
   // don't stack with the % offer), and the % offer applies to the rest of the cart.
-  const [offers, welcomeEligible] = await Promise.all([getActiveOffers(), isWelcomeEligible()]);
+  const [offers, welcomeEligible] = await Promise.all([
+    getActiveOffers(),
+    welcomeEligibleOverride ?? isWelcomeEligible(),
+  ]);
   const pricing = computeAutoPricing(
     items.map((item) => {
       const product = products.find((p) => p.id === item.productId)!;
@@ -172,7 +177,9 @@ export async function createOrderRecord(
     razorpayOrderId?: string;
     razorpayPaymentId?: string;
   },
-  customerId?: string | null
+  customerId?: string | null,
+  /** Visitor's IP/UA/Meta cookies for the Conversions API (needed when called from a webhook). */
+  metaContext?: CapiRequestContext
 ) {
   const { products, subtotal, discount, codCharge, giftTotal, couponCode, total } = quote;
 
@@ -290,6 +297,7 @@ export async function createOrderRecord(
   await sendMetaEvent({
     eventName: "Purchase",
     eventId: `purchase-${order.orderNumber}`,
+    context: metaContext,
     eventSourceUrl: `${siteUrl}/checkout`,
     user: {
       email: order.email,

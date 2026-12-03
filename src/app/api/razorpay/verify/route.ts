@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
-import { quoteOrder, createOrderRecord, OrderValidationError } from "@/lib/orders";
+import { currentRequestContext } from "@/lib/metaCapi";
+import { isWelcomeEligible } from "@/lib/welcome";
+import { fulfilRazorpayPayment, savePendingCheckout } from "@/lib/razorpayFulfil";
 import { getCustomerSession } from "@/lib/auth";
 
 export const maxDuration = 30;
@@ -54,31 +56,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Payment verification failed" }, { status: 400 });
   }
 
-  try {
-    const customer = getCustomerSession();
-    const quote = await quoteOrder(data.items, data.couponCode, "RAZORPAY");
-    const order = await createOrderRecord(
-      data,
-      data.items,
-      quote,
-      {
-        paymentMethod: "RAZORPAY",
-        paymentStatus: "PAID",
-        status: "CONFIRMED",
-        razorpayOrderId: data.razorpay_order_id,
-        razorpayPaymentId: data.razorpay_payment_id,
-      },
-      customer?.id
-    );
-    return NextResponse.json({ order }, { status: 201 });
-  } catch (err) {
-    if (err instanceof OrderValidationError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
-    }
-    console.error("Order creation after payment failed", err);
-    return NextResponse.json(
-      { error: "Payment succeeded but order could not be created. Please contact support." },
-      { status: 500 }
-    );
-  }
+  // Save checkout details if create-order didn't (older page), then create the order exactly once
+  // (the Razorpay webhook may be doing the same at this moment).
+  await savePendingCheckout(data.razorpay_order_id, {
+    shipping: {
+      customerName: data.customerName,
+      email: data.email,
+      phone: data.phone,
+      address: data.address,
+      city: data.city,
+      state: data.state,
+      pincode: data.pincode,
+      notes: data.notes,
+    },
+    items: data.items,
+    couponCode: data.couponCode,
+    customerId: getCustomerSession()?.id ?? null,
+    meta: currentRequestContext(),
+    welcomeEligible: await isWelcomeEligible(),
+  });
+  const result = await fulfilRazorpayPayment(data.razorpay_order_id, data.razorpay_payment_id, "browser");
+  if (result.order) return NextResponse.json({ order: result.order }, { status: 201 });
+  return NextResponse.json({ error: result.error }, { status: 500 });
 }

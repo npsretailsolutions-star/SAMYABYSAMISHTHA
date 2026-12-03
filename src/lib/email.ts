@@ -364,3 +364,21 @@ export async function sendOrderDeliveredEmail(order: { orderNumber: string; cust
     "Order delivered email"
   );
 }
+
+/** Urgent note to the shop owner (e.g. a payment was received but its order could not be created). */
+export async function sendAdminAlertEmail(subject: string, lines: string[]) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return false;
+  return sendWithRetry(
+    new Resend(apiKey),
+    {
+      from: "Samya By Samishtha <orders@samyabysamishtha.com>",
+      to: ORDER_NOTIFICATION_EMAIL,
+      subject: `⚠️ ${subject}`,
+      html: `<div style="font-family:sans-serif;max-width:520px;color:#0b3d3a;">${lines
+        .map((l) => `<p>${esc(l)}</p>`)
+        .join("")}</div>`,
+    },
+    "Admin alert email"
+  );
+}

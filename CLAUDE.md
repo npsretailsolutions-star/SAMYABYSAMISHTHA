@@ -21,7 +21,7 @@ images), Resend (email), Razorpay (payments), `pdf-lib` (invoices), `sharp` (ima
 Meta Pixel + Meta product feed, Tawk.to chat widget.
 
 ## Environment variables (set in Vercel; see `.env.example`)
-DATABASE_URL, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD (only seeds the first admin),
+DATABASE_URL, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD (only seeds the first admin), RAZORPAY_WEBHOOK_SECRET, META_CAPI_TOKEN, CRON_SECRET (optional),
 SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY / SUPABASE_SECRET_KEY / SUPABASE_BUCKET, RESEND_API_KEY,
 RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET, NEXT_PUBLIC_TAWKTO_PROPERTY_ID / WIDGET_ID,
 NEXT_PUBLIC_META_PIXEL_ID (defaults to the hardcoded ID in `MetaPixel.tsx`), NEXT_PUBLIC_SITE_URL,
@@ -108,8 +108,11 @@ and give the owner a one-line console script that POSTs to `/api/admin/bulk-impo
   unknown pincode shows "Invalid pincode" and blocks the order (not when the lookup service is down).
 - Checkout funnel (`src/lib/funnel.ts` → `/api/track` PageView events checkout_view, checkout_submit, payment_open,
   payment_cancelled, payment_failed, checkout_error (meta = message), order_placed) → Admin → Traffic "Checkout Funnel".
-- Known gap: Razorpay orders are created only in `/api/razorpay/verify` from the browser; if the tab closes after
-  payment, money is taken but no order exists. Fix = Razorpay webhook (payment.captured) + stored pending checkout.
+- Razorpay safety net: `create-order` saves a `PendingCheckout` (shipping, items, coupon, customerId, subscriber status,
+  Meta request context). Order creation goes through `fulfilRazorpayPayment` (`src/lib/razorpayFulfil.ts`), called by
+  `/api/razorpay/verify` (browser) and `/api/razorpay/webhook` (Razorpay, events payment.captured + order.paid, env
+  `RAZORPAY_WEBHOOK_SECRET`); an atomic claim makes sure only one creates the order. If creation fails after payment
+  (e.g. out of stock) the owner gets a "Payment received but order NOT created" email.
 
 ## Gotchas learned
 - Products with variants (colours/sizes): stock lives on `ProductVariant`; `ProductCard` and the product page show/

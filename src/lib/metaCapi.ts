@@ -22,9 +22,22 @@ export type CapiUser = {
   zip?: string | null;
 };
 
-function userData(user: CapiUser) {
+export type CapiRequestContext = { ip?: string; ua?: string; fbp?: string; fbc?: string };
+
+/** IP / user agent / Meta cookies of the current request (call inside a request). */
+export function currentRequestContext(): CapiRequestContext {
   const h = headers();
   const c = cookies();
+  const ip = (h.get("x-forwarded-for") || "").split(",")[0].trim() || h.get("x-real-ip") || undefined;
+  return {
+    ip,
+    ua: h.get("user-agent") || undefined,
+    fbp: c.get("_fbp")?.value,
+    fbc: c.get("_fbc")?.value,
+  };
+}
+
+function userData(user: CapiUser, ctx: CapiRequestContext) {
   const email = norm(user.email);
   let phone = (user.phone || "").replace(/\D/g, "");
   if (phone.length === 10) phone = `91${phone}`;
@@ -33,7 +46,6 @@ function userData(user: CapiUser) {
   const ct = norm(user.city).replace(/[^a-z]/g, "");
   const st = norm(user.state).replace(/[^a-z]/g, "");
   const zp = (user.zip || "").replace(/\D/g, "");
-  const ip = (h.get("x-forwarded-for") || "").split(",")[0].trim() || h.get("x-real-ip") || undefined;
 
   return {
     ...(email && { em: [sha(email)], external_id: [sha(email)] }),
@@ -44,10 +56,10 @@ function userData(user: CapiUser) {
     ...(st && { st: [sha(st)] }),
     ...(zp && { zp: [sha(zp)] }),
     country: [sha("in")],
-    ...(ip && { client_ip_address: ip }),
-    ...(h.get("user-agent") && { client_user_agent: h.get("user-agent") }),
-    ...(c.get("_fbp")?.value && { fbp: c.get("_fbp")!.value }),
-    ...(c.get("_fbc")?.value && { fbc: c.get("_fbc")!.value }),
+    ...(ctx.ip && { client_ip_address: ctx.ip }),
+    ...(ctx.ua && { client_user_agent: ctx.ua }),
+    ...(ctx.fbp && { fbp: ctx.fbp }),
+    ...(ctx.fbc && { fbc: ctx.fbc }),
   };
 }
 
@@ -57,6 +69,8 @@ export async function sendMetaEvent(ev: {
   eventSourceUrl?: string;
   user: CapiUser;
   customData: Record<string, unknown>;
+  /** Visitor's request details; defaults to the current request. Pass stored ones from a webhook. */
+  context?: CapiRequestContext;
 }) {
   const token = process.env.META_CAPI_TOKEN;
   if (!token) return false;
@@ -69,7 +83,7 @@ export async function sendMetaEvent(ev: {
         event_id: ev.eventId,
         action_source: "website",
         ...(ev.eventSourceUrl && { event_source_url: ev.eventSourceUrl }),
-        user_data: userData(ev.user),
+        user_data: userData(ev.user, ev.context ?? currentRequestContext()),
         custom_data: ev.customData,
       },
     ],
