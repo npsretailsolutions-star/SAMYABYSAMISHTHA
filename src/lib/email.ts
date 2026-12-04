@@ -219,7 +219,7 @@ export async function sendOrderShippedEmail(order: {
       <h2 style="color:#0b3d3a;">Your order is on its way! 🚚</h2>
       <p>Hi ${firstName},</p>
       <p>
-        Your order <strong>${esc(order.orderNumber)}</strong> has been shipped${courier ? ` via <strong>${courier}</strong>` : ""}${
+        Your order <strong>${esc(order.orderNumber)}</strong> from <strong>Samya By Samishtha</strong> has been shipped${courier ? ` via <strong>${courier}</strong>` : ""}${
           tracking ? ` with tracking ID <strong>&quot;${tracking}&quot;</strong>` : ""
         }.
       </p>
@@ -244,7 +244,7 @@ export async function sendOrderShippedEmail(order: {
       from: "Samya By Samishtha <orders@samyabysamishtha.com>",
       to: order.email,
       replyTo: CUSTOMER_SUPPORT_EMAIL,
-      subject: `Your order ${order.orderNumber} has been shipped — Samya By Samishtha`,
+      subject: `Your order from Samya By Samishtha has been shipped — ${order.orderNumber}`,
       html,
     },
     "Order shipped email"

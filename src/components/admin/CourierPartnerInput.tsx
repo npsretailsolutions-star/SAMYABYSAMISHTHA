@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-const SUGGESTIONS = ["Delhivery", "Bluedart", "DTDC", "Xpressbees", "Ecom Express", "Shadowfax", "India Post"];
+const SUGGESTIONS = ["Delhivery", "Bluedart", "DTDC", "Xpressbees", "Ecom Express", "Shadowfax", "ATS (Amazon Transport Services)", "India Post"];
 
 const inputCls =
   "rounded-lg border border-brand-teal/20 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-brand-gold";
