@@ -45,7 +45,7 @@ CGST+SGST if customer state contains "delhi", else IGST.
 ## Where things are
 - Storefront: `src/app/(site)/*`; header/footer menus are built from DB categories in `(site)/layout.tsx`.
 - Admin: `src/app/admin/(protected)/*` — products (Display Order `sortOrder`), categories (Menu order), orders
-  (COD/Prepaid badge, status updates), hero banners (auto-resized via `/api/admin/banner-upload`), reviews
+  (COD/Prepaid badge, status updates), hero banners (auto-resized via `/api/admin/banner-upload`; homepage shows only the FIRST active banner, no slideshow), reviews
   (need approval), coupons, customers, subscribers (+CSV export), traffic, blog.
 - Auth: customer + admin JWT cookies (`src/lib/auth.ts`); both have forgot/reset password flows.
 - Emails: `src/lib/email.ts` (Resend; from orders@samyabysamishtha.com, reply-to care@samyabysamishtha.com,

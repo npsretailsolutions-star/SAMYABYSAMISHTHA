@@ -33,9 +33,11 @@ export default async function HomePage() {
       orderBy: { createdAt: "desc" },
       take: 4,
     }),
+    // Only ONE banner on the homepage (no slideshow): the first active one in Admin → Hero Banners.
     prisma.heroBanner.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      take: 1,
     }),
   ]);
 

@@ -84,8 +84,9 @@ export default function BannerManager({ banners }: { banners: Banner[] }) {
       <div className="rounded-2xl bg-white p-6 shadow-card">
         <p className="text-sm text-brand-teal/70 mb-4">
           Upload any banner image — any size or shape. It is automatically converted to WebP,
-          resized, and shown in full on mobile and desktop without cropping. With more than one
-          active banner, the homepage rotates through them.
+          resized, and shown in full on mobile and desktop without cropping. The homepage shows only
+          ONE banner — the first active banner in this list (no slideshow). To change it, move another
+          banner to the top or switch the others off.
         </p>
         <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={onPick} />
         <button
