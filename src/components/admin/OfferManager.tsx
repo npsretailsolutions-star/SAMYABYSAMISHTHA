@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { describeOffer, type OfferKind } from "@/lib/offers";
+import { describeOffer, type OfferKind, type OfferMatchType } from "@/lib/offers";
 
 export type AdminOffer = {
   id: string;
@@ -16,7 +16,7 @@ export type AdminOffer = {
   requiresSubscriber: boolean;
   bundleSize: number;
   bundlePrice: number;
-  matchType: "SKUS" | "CATEGORY";
+  matchType: OfferMatchType;
   matchValue: string;
   showInPromoBar: boolean;
   startsAt: string | null;
@@ -25,8 +25,10 @@ export type AdminOffer = {
 
 const KIND_LABELS: Record<OfferKind, string> = {
   BUNDLE: "Buy any N at a flat price",
+  BUY_GET: "Buy N, cheapest one free (e.g. Buy 2 Get 3)",
   PERCENT: "% off the cart (automatic)",
   PREPAID_PERCENT: "Extra % off on prepaid orders",
+  INFO: "Announcement only — no discount (e.g. free gift)",
 };
 
 const inputCls =
@@ -41,7 +43,7 @@ type FormState = {
   requiresSubscriber: boolean;
   bundleSize: string;
   bundlePrice: string;
-  matchType: "SKUS" | "CATEGORY";
+  matchType: OfferMatchType;
   matchValue: string;
   showInPromoBar: boolean;
   startsAt: string;
@@ -103,17 +105,19 @@ export default function OfferManager({ offers }: { offers: AdminOffer[] }) {
     setSaving(true);
     setError(null);
     const isBundle = form.kind === "BUNDLE";
+    const isGroup = isBundle || form.kind === "BUY_GET";
+    const isPercent = form.kind === "PERCENT" || form.kind === "PREPAID_PERCENT";
     const payload = {
       name: form.name,
       kind: form.kind,
       label: form.label,
-      percent: isBundle ? 0 : Number(form.percent) || 0,
-      minSubtotal: form.minSubtotal ? Math.round(Number(form.minSubtotal) * 100) : 0,
+      percent: isPercent ? Number(form.percent) || 0 : 0,
+      minSubtotal: isPercent && form.minSubtotal ? Math.round(Number(form.minSubtotal) * 100) : 0,
       requiresSubscriber: form.kind === "PERCENT" ? form.requiresSubscriber : false,
-      bundleSize: isBundle ? Number(form.bundleSize) || 3 : 3,
+      bundleSize: isGroup ? Number(form.bundleSize) || 3 : 3,
       bundlePrice: isBundle ? Math.round(Number(form.bundlePrice) * 100) || 0 : 0,
-      matchType: form.matchType,
-      matchValue: isBundle ? form.matchValue : "",
+      matchType: isBundle && form.matchType === "ALL" ? "CATEGORY" : form.matchType,
+      matchValue: isGroup && form.matchType !== "ALL" ? form.matchValue : "",
       showInPromoBar: form.showInPromoBar,
       startsAt: form.startsAt || null,
       endsAt: form.endsAt || null,
@@ -256,12 +260,78 @@ export default function OfferManager({ offers }: { offers: AdminOffer[] }) {
             required
             value={form.label}
             onChange={(e) => set("label", e.target.value)}
-            placeholder={form.kind === "BUNDLE" ? "Buy any 3 Rings @ ₹499" : "15% Off on all orders"}
+            placeholder={
+              form.kind === "BUNDLE"
+                ? "Buy any 3 Rings @ ₹499"
+                : form.kind === "BUY_GET"
+                  ? "Buy 2 Get 3 Free"
+                  : form.kind === "INFO"
+                    ? "A Santa Gift with every order 🎁"
+                    : "15% Off on all orders"
+            }
             className={inputCls}
           />
         </div>
 
-        {form.kind === "BUNDLE" ? (
+        {form.kind === "BUY_GET" ? (
+          <>
+            <div>
+              <label className="block text-sm font-medium text-brand-teal mb-1">
+                Items per group (3 = Buy 2 Get 3)
+              </label>
+              <input
+                required
+                type="number"
+                min={2}
+                value={form.bundleSize}
+                onChange={(e) => set("bundleSize", e.target.value)}
+                className={inputCls}
+              />
+              <p className="mt-1 text-xs text-brand-teal/60">
+                In every group, the cheapest item is free. % offers still apply to the paid items.
+              </p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-brand-teal mb-1">Which products?</label>
+              <select
+                value={form.matchType}
+                onChange={(e) => set("matchType", e.target.value as OfferMatchType)}
+                className={inputCls}
+              >
+                <option value="ALL">All products</option>
+                <option value="CATEGORY">Whole category (by name)</option>
+                <option value="SKUS">Specific products (by SKU)</option>
+              </select>
+              {form.matchType !== "ALL" && (
+                <textarea
+                  required
+                  rows={3}
+                  value={form.matchValue}
+                  onChange={(e) => set("matchValue", e.target.value)}
+                  placeholder={form.matchType === "SKUS" ? "KR-172, KR-173" : "earring"}
+                  className={`${inputCls} mt-2`}
+                />
+              )}
+            </div>
+            <label className="flex items-center gap-2 text-sm text-brand-teal">
+              <input
+                type="checkbox"
+                checked={form.showInPromoBar}
+                onChange={(e) => set("showInPromoBar", e.target.checked)}
+              />
+              Show in the top announcement bar
+            </label>
+          </>
+        ) : form.kind === "INFO" ? (
+          <label className="flex items-center gap-2 text-sm text-brand-teal">
+            <input
+              type="checkbox"
+              checked={form.showInPromoBar}
+              onChange={(e) => set("showInPromoBar", e.target.checked)}
+            />
+            Show in the top announcement bar
+          </label>
+        ) : form.kind === "BUNDLE" ? (
           <>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -291,7 +361,7 @@ export default function OfferManager({ offers }: { offers: AdminOffer[] }) {
               <label className="block text-sm font-medium text-brand-teal mb-1">Which products?</label>
               <select
                 value={form.matchType}
-                onChange={(e) => set("matchType", e.target.value as "SKUS" | "CATEGORY")}
+                onChange={(e) => set("matchType", e.target.value as OfferMatchType)}
                 className={inputCls}
               >
                 <option value="CATEGORY">Whole category (by name)</option>

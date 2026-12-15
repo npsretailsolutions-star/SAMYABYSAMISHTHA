@@ -33,7 +33,7 @@ export default async function AdminCouponsPage() {
             requiresSubscriber: o.requiresSubscriber,
             bundleSize: o.bundleSize,
             bundlePrice: o.bundlePrice,
-            matchType: o.matchType as "SKUS" | "CATEGORY",
+            matchType: o.matchType as "SKUS" | "CATEGORY" | "ALL",
             matchValue: o.matchValue,
             showInPromoBar: o.showInPromoBar,
             startsAt: o.startsAt ? o.startsAt.toISOString() : null,

@@ -33,7 +33,8 @@ pure function `computeAutoPricing` in `src/lib/offers.ts`. Automatic offers are 
 (`Offer` model; Admin → Coupons → "Automatic Offers"), loaded via `getActiveOffers()` (`src/lib/offersServer.ts`,
 which seeds the original offers once) and passed to the client by `OffersProvider` in `(site)/layout.tsx`.
 Offer kinds: BUNDLE (any N matching items at a flat price; match by SKU list or category keyword; final price,
-excluded from other discounts), PERCENT (best single % wins; optional min cart and "subscribers only"),
+excluded from other discounts), BUY_GET (groups of N matching items, priciest first, cheapest in each group free;
+matchType ALL/CATEGORY/SKUS; paid items still get % offers — e.g. Christmas "Buy 2 Get 3"), INFO (promo-bar text only), PERCENT (best single % wins; optional min cart and "subscribers only"),
 PREPAID_PERCENT (extra % for Razorpay). Offers can be switched off or date-scheduled. Seeded defaults:
 3 Earrings @₹599, 3 Bangles (KR-172..KR-187) @₹699, 20% on ₹1000+, 10% for subscribers (email via welcome
 popup/footer → `Subscriber` table + `sbs_welcome_email` cookie, `src/lib/welcome.ts`), extra 5% prepaid.

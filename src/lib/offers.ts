@@ -1,7 +1,10 @@
 // Client-safe offer logic shared by the cart, checkout and the server-side quote.
 import { formatINR } from "@/lib/format";
 
-export type OfferKind = "BUNDLE" | "PERCENT" | "PREPAID_PERCENT";
+// BUY_GET: every group of N matching items, the cheapest one is free (e.g. Buy 2 Get 3). Unlike BUNDLE, the paid
+// items still get the % offers. INFO: announcement only (promo bar text, e.g. "A Santa Gift with every order").
+export type OfferKind = "BUNDLE" | "BUY_GET" | "PERCENT" | "PREPAID_PERCENT" | "INFO";
+export type OfferMatchType = "SKUS" | "CATEGORY" | "ALL";
 
 export type OfferData = {
   id: string;
@@ -13,7 +16,7 @@ export type OfferData = {
   requiresSubscriber: boolean;
   bundleSize: number;
   bundlePrice: number;
-  matchType: "SKUS" | "CATEGORY";
+  matchType: OfferMatchType;
   matchValue: string;
   showInPromoBar: boolean;
 };
@@ -37,6 +40,7 @@ export function offerMatchesItem(
   offer: OfferData,
   item: { sku?: string | null; categorySlug?: string | null; categoryName?: string | null }
 ) {
+  if (offer.matchType === "ALL") return true;
   const list = splitList(offer.matchValue);
   if (offer.matchType === "SKUS") {
     return !!item.sku && list.includes(item.sku.toLowerCase());
@@ -50,7 +54,7 @@ export function getBundleOfferLabel(
   item: { sku?: string | null; categorySlug?: string | null; categoryName?: string | null },
   offers: OfferData[]
 ): string | null {
-  const offer = offers.find((o) => o.kind === "BUNDLE" && offerMatchesItem(o, item));
+  const offer = offers.find((o) => (o.kind === "BUNDLE" || o.kind === "BUY_GET") && offerMatchesItem(o, item));
   return offer ? offer.label : null;
 }
 
@@ -95,6 +99,28 @@ export function computeAutoPricing(
     }
   }
 
+  // Buy N-1 Get N: in each group of N matching items (priciest first), the cheapest is free. The paid items in the
+  // group stay in the % discount base; only the free item's value is taken out of it.
+  let freeValue = 0;
+  for (const offer of offers.filter((o) => o.kind === "BUY_GET" && o.bundleSize >= 2)) {
+    const matching = units
+      .filter((u) => !u.used && offerMatchesItem(offer, u))
+      .sort((a, b) => b.price - a.price);
+    let groups = 0;
+    let discount = 0;
+    for (let i = 0; i + offer.bundleSize <= matching.length; i += offer.bundleSize) {
+      const chunk = matching.slice(i, i + offer.bundleSize);
+      discount += chunk[chunk.length - 1].price;
+      chunk.forEach((u) => (u.used = true));
+      groups += 1;
+    }
+    if (groups > 0 && discount > 0) {
+      appliedBundles.push({ offerId: offer.id, label: offer.label, bundles: groups, discount });
+      bundleDiscount += discount;
+      freeValue += discount;
+    }
+  }
+
   // Best single % offer that the cart qualifies for (percent offers don't stack).
   let percentOffer: OfferData | null = null;
   for (const offer of offers.filter((o) => o.kind === "PERCENT")) {
@@ -109,7 +135,7 @@ export function computeAutoPricing(
     if (!prepaidOffer || offer.percent > prepaidOffer.percent) prepaidOffer = offer;
   }
 
-  const remainingSubtotal = subtotal - bundledValue;
+  const remainingSubtotal = subtotal - bundledValue - freeValue;
   return {
     appliedBundles,
     bundleDiscount,
@@ -124,10 +150,15 @@ export function computeAutoPricing(
 
 // One-line description of an offer for the admin list.
 export function describeOffer(o: Pick<OfferData, "kind" | "percent" | "minSubtotal" | "requiresSubscriber" | "bundleSize" | "bundlePrice" | "matchType" | "matchValue">) {
-  if (o.kind === "BUNDLE") {
-    const what = o.matchType === "SKUS" ? `SKUs: ${o.matchValue}` : `Category contains: ${o.matchValue}`;
-    return `Any ${o.bundleSize} at ${formatINR(o.bundlePrice)} — ${what}`;
-  }
+  const what =
+    o.matchType === "ALL"
+      ? "all products"
+      : o.matchType === "SKUS"
+        ? `SKUs: ${o.matchValue}`
+        : `Category contains: ${o.matchValue}`;
+  if (o.kind === "BUNDLE") return `Any ${o.bundleSize} at ${formatINR(o.bundlePrice)} — ${what}`;
+  if (o.kind === "BUY_GET") return `Buy ${o.bundleSize - 1} Get ${o.bundleSize} (cheapest free) — ${what}`;
+  if (o.kind === "INFO") return "Announcement only (no discount)";
   const parts = [`${o.percent}% off`];
   if (o.kind === "PREPAID_PERCENT") parts[0] = `Extra ${o.percent}% off on prepaid orders`;
   if (o.minSubtotal > 0) parts.push(`on cart ${formatINR(o.minSubtotal)}+`);
