@@ -114,6 +114,11 @@ and give the owner a one-line console script that POSTs to `/api/admin/bulk-impo
   `RAZORPAY_WEBHOOK_SECRET`); an atomic claim makes sure only one creates the order. If creation fails after payment
   (e.g. out of stock) the owner gets a "Payment received but order NOT created" email.
 
+## Christmas theme
+- `src/lib/festive.ts`: active 1 Dec – 1 Jan (IST) unless switched off (SiteSetting `christmas_theme`, default ON;
+  Admin → Dashboard toggle → `/api/admin/settings`). Adds `Snowfall` (CSS, z-30, pointer-events none), red festive
+  `PromoBar` with "Merry Christmas from Samya!", and a Santa-hat SVG on the header logo. Turns itself off after 1 Jan.
+
 ## Gotchas learned
 - Products with variants (colours/sizes): stock lives on `ProductVariant`; `ProductCard` and the product page show/
   default to the first in-stock variant, and the product is sold out only when every variant is.

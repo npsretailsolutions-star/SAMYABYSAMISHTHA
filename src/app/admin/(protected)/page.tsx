@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { formatINR } from "@/lib/format";
 import { parseDateRange } from "@/lib/dateRange";
 import DateRangeFilter from "@/components/admin/DateRangeFilter";
+import ChristmasToggle from "@/components/admin/ChristmasToggle";
+import { getChristmasSetting, inChristmasSeason } from "@/lib/festive";
 import { salesSummary, signedAmount, statusLabel } from "@/lib/orderStatus";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +59,8 @@ export default async function AdminDashboardPage({
   return (
     <div>
       <h1 className="font-serif text-2xl font-semibold text-brand-teal mb-6">Dashboard</h1>
+
+      <ChristmasToggle on={await getChristmasSetting()} inSeason={inChristmasSeason()} />
 
       <DateRangeFilter />
 

@@ -12,7 +12,7 @@ import SearchOverlay from "@/components/SearchOverlay";
 
 type NavCategory = { name: string; slug: string };
 
-export default function Header({ categories }: { categories: NavCategory[] }) {
+export default function Header({ categories, christmas = false }: { categories: NavCategory[]; christmas?: boolean }) {
   const NAV_LINKS = [
     { label: "Home", href: "/" },
     ...categories.map((c) => ({ label: c.name, href: `/shop/${c.slug}` })),
@@ -36,7 +36,7 @@ export default function Header({ categories }: { categories: NavCategory[] }) {
             <Menu size={24} />
           </button>
 
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="relative flex items-center gap-2">
             <Image
               src="/images/logo.svg"
               alt="Samya By Samishtha"
@@ -45,6 +45,7 @@ export default function Header({ categories }: { categories: NavCategory[] }) {
               className="h-14 sm:h-16 w-auto object-contain"
               priority
             />
+            {christmas && <SantaHat className="absolute -top-1 left-[8%] h-6 w-6 sm:h-7 sm:w-7 -rotate-[18deg]" />}
           </Link>
 
           <nav className="hidden lg:flex items-center gap-8">
@@ -166,5 +167,17 @@ export default function Header({ categories }: { categories: NavCategory[] }) {
 
       <CartDrawer />
     </>
+  );
+}
+
+/** Small Santa hat drawn over the logo while the Christmas theme is on. */
+function SantaHat({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden>
+      <path d="M8 46 C14 22 30 8 48 12 C44 20 46 30 54 40 Z" fill="#b3122e" />
+      <path d="M20 22 C28 14 38 11 48 12 C44 16 42 20 42 24 C34 20 27 20 20 22 Z" fill="#d62d47" opacity="0.6" />
+      <rect x="4" y="42" width="54" height="11" rx="5.5" fill="#fffaf0" />
+      <circle cx="54" cy="40" r="6" fill="#fffaf0" />
+    </svg>
   );
 }

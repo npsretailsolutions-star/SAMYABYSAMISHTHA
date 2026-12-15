@@ -8,6 +8,8 @@ import MetaPixel from "@/components/MetaPixel";
 import TawkToWidget from "@/components/TawkToWidget";
 import { OffersProvider } from "@/components/OffersProvider";
 import { getActiveOffers } from "@/lib/offersServer";
+import { isChristmasThemeActive } from "@/lib/festive";
+import Snowfall from "@/components/Snowfall";
 
 export const dynamic = "force-dynamic";
 
@@ -17,15 +19,16 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     select: { name: true, slug: true },
   });
 
-  const offers = await getActiveOffers();
+  const [offers, christmas] = await Promise.all([getActiveOffers(), isChristmasThemeActive()]);
 
   return (
     <OffersProvider offers={offers}>
       <MetaPixel />
       <TrackVisit />
       <WelcomePopup />
-      <PromoBar offers={offers} />
-      <Header categories={categories} />
+      {christmas && <Snowfall />}
+      <PromoBar offers={offers} christmas={christmas} />
+      <Header categories={categories} christmas={christmas} />
       <main className="min-h-[60vh]">{children}</main>
       <Footer categories={categories} />
       <TawkToWidget />

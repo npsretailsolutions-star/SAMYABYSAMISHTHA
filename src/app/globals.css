@@ -58,3 +58,15 @@ body {
     display: none;
   }
 }
+
+/* Christmas theme snowfall (src/components/Snowfall.tsx) */
+@keyframes snowfall {
+  from { transform: translate3d(0, -10px, 0); }
+  to { transform: translate3d(var(--drift, 0px), 105vh, 0); }
+}
+.snowflake {
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
