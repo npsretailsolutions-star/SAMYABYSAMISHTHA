@@ -1,76 +1,19 @@
 "use client";
 
-import { useState } from "react";
-
-/** "Continue with Google" + "Email me a login link" — used by the welcome sign-up popup and the login page. */
+/**
+ * "Continue with Google" button (used by the sign-up popup and the login page). Renders nothing until
+ * GOOGLE_CLIENT_ID is set. (The email login-link API, /api/customer/magic-link, still exists but isn't shown.)
+ */
 export default function QuickSignIn({ googleEnabled, redirect = "/" }: { googleEnabled: boolean; redirect?: string }) {
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
-  const [error, setError] = useState<string | null>(null);
-
-  const sendLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setStatus("sending");
-    const res = await fetch("/api/customer/magic-link", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, redirect }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error || "Could not send the link. Please try again.");
-      setStatus("idle");
-      return;
-    }
-    setStatus("sent");
-  };
-
-  if (status === "sent") {
-    return (
-      <div className="rounded-2xl bg-emerald-50 px-4 py-4 text-center text-sm text-emerald-800">
-        <p className="font-semibold">Check your inbox ✉️</p>
-        <p className="mt-1">
-          We&apos;ve sent a login link to <span className="font-medium">{email}</span>. Tap it to log in — no password
-          needed. (Check spam too.)
-        </p>
-      </div>
-    );
-  }
-
+  if (!googleEnabled) return null;
   return (
-    <div className="space-y-3">
-      {googleEnabled && (
-        <>
-          <a
-            href={`/api/auth/google?redirect=${encodeURIComponent(redirect)}`}
-            className="flex w-full items-center justify-center gap-3 rounded-full border border-brand-teal/20 bg-white px-4 py-2.5 text-sm font-medium text-brand-teal hover:bg-brand-teal/5"
-          >
-            <GoogleIcon />
-            Continue with Google
-          </a>
-          <div className="flex items-center gap-3 text-xs text-brand-teal/50">
-            <span className="h-px flex-1 bg-brand-teal/15" />
-            or
-            <span className="h-px flex-1 bg-brand-teal/15" />
-          </div>
-        </>
-      )}
-      <form onSubmit={sendLink} className="space-y-2">
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Enter your email"
-          className="w-full rounded-full border border-brand-teal/20 bg-white px-4 py-2.5 text-sm text-brand-teal outline-none focus:border-brand-gold"
-        />
-        {error && <p className="text-xs text-red-600">{error}</p>}
-        <button type="submit" disabled={status === "sending"} className="btn-gold w-full">
-          {status === "sending" ? "Sending..." : "Email me a login link"}
-        </button>
-      </form>
-    </div>
+    <a
+      href={`/api/auth/google?redirect=${encodeURIComponent(redirect)}`}
+      className="flex w-full items-center justify-center gap-3 rounded-full border border-brand-teal/20 bg-white px-4 py-3 text-sm font-medium text-brand-teal shadow-sm hover:bg-brand-teal/5"
+    >
+      <GoogleIcon />
+      Continue with Google
+    </a>
   );
 }
 

@@ -12,7 +12,7 @@ const DISMISS_KEY = "sbs_signup_popup_closed";
 const DISMISS_DAYS = 7;
 
 /**
- * "New here?" popup for visitors who aren't logged in: Google / email-link sign-up, and a login link below.
+ * "New here?" popup for visitors who aren't logged in: Continue with Google, and a login link below. Needs GOOGLE_CLIENT_ID.
  * Not shown on account/checkout pages, when the subscriber-discount popup is running, or for 7 days after closing.
  */
 export default function SignUpPopup({ googleEnabled }: { googleEnabled: boolean }) {
@@ -25,7 +25,7 @@ export default function SignUpPopup({ googleEnabled }: { googleEnabled: boolean 
   const blockedPage = /^\/(account|checkout|order-confirmation|cart)/.test(pathname || "");
 
   useEffect(() => {
-    if (loading || customer || welcomeOfferRunning || blockedPage) return;
+    if (!googleEnabled || loading || customer || welcomeOfferRunning || blockedPage) return;
     try {
       const closed = Number(localStorage.getItem(DISMISS_KEY) || 0);
       if (closed && Date.now() - closed < DISMISS_DAYS * 86400000) return;
@@ -34,7 +34,7 @@ export default function SignUpPopup({ googleEnabled }: { googleEnabled: boolean 
     }
     const t = setTimeout(() => setVisible(true), 4000);
     return () => clearTimeout(t);
-  }, [loading, customer, welcomeOfferRunning, blockedPage]);
+  }, [googleEnabled, loading, customer, welcomeOfferRunning, blockedPage]);
 
   const close = () => {
     setVisible(false);
@@ -60,7 +60,7 @@ export default function SignUpPopup({ googleEnabled }: { googleEnabled: boolean 
         <p className="eyebrow mb-1">Welcome to Samya By Samishtha</p>
         <h2 className="font-serif text-xl font-semibold text-brand-teal">New here? ✨</h2>
         <p className="mt-1 mb-5 text-sm text-brand-teal/70">
-          Create your account in one tap — faster checkout and easy order tracking.
+          Sign up in one tap with Google — faster checkout and easy order tracking.
         </p>
 
         <QuickSignIn googleEnabled={googleEnabled} redirect={pathname || "/"} />

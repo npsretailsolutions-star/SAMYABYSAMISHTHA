@@ -53,7 +53,8 @@ CGST+SGST if customer state contains "delhi", else IGST.
   `LoginToken`, 20 min, single use, max 3 per 15 min; email link opens `/account/magic`, which POSTs the token so
   email scanners can't use it) and "Continue with Google" (`/api/auth/google` → `/api/auth/google/callback`, env
   `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`; button hidden until set). Both create the account on first use (random
-  password, empty phone). `SignUpPopup` ("New here?" + Login link) shows 4 s after landing for logged-out visitors,
+  password, empty phone). Owner wants ONLY Google in the UI — the email-link form is hidden (API kept). `SignUpPopup`
+  ("New here?" + Continue with Google + Login link; hidden until GOOGLE_CLIENT_ID is set) shows 4 s after landing for logged-out visitors,
   not on account/checkout/cart pages, not while the subscriber-discount popup runs, and not for 7 days after closing.
   `QuickSignIn` is also on /account/login.
 - Emails: `src/lib/email.ts` (Resend; from orders@samyabysamishtha.com, reply-to care@samyabysamishtha.com,

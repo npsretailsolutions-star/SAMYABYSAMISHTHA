@@ -107,17 +107,19 @@ function AccountLoginForm({ googleEnabled }: { googleEnabled: boolean }) {
 
         {searchParams.get("error") === "google" && (
           <p className="mb-4 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-600">
-            Google sign-in didn&apos;t work. Please try again or use the email link below.
+            Google sign-in didn&apos;t work. Please try again or log in with your password.
           </p>
         )}
-        <div className="mb-6">
-          <QuickSignIn googleEnabled={googleEnabled} redirect={redirectTo} />
-          <div className="mt-5 flex items-center gap-3 text-xs text-brand-teal/50">
-            <span className="h-px flex-1 bg-brand-teal/15" />
-            or use your password
-            <span className="h-px flex-1 bg-brand-teal/15" />
+        {googleEnabled && (
+          <div className="mb-6">
+            <QuickSignIn googleEnabled={googleEnabled} redirect={redirectTo} />
+            <div className="mt-5 flex items-center gap-3 text-xs text-brand-teal/50">
+              <span className="h-px flex-1 bg-brand-teal/15" />
+              or use your password
+              <span className="h-px flex-1 bg-brand-teal/15" />
+            </div>
           </div>
-        </div>
+        )}
         {mode === "login" ? (
           <form onSubmit={onLogin} className="space-y-4">
             <Field
