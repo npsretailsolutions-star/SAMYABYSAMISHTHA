@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import PromoBar from "@/components/PromoBar";
 import TrackVisit from "@/components/TrackVisit";
 import WelcomePopup from "@/components/WelcomePopup";
+import SignUpPopup from "@/components/SignUpPopup";
 import MetaPixel from "@/components/MetaPixel";
 import TawkToWidget from "@/components/TawkToWidget";
 import { OffersProvider } from "@/components/OffersProvider";
@@ -26,6 +27,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <MetaPixel />
       <TrackVisit />
       <WelcomePopup />
+      <SignUpPopup googleEnabled={Boolean(process.env.GOOGLE_CLIENT_ID)} />
       {christmas && <Snowfall />}
       <PromoBar offers={offers} christmas={christmas} />
       <Header categories={categories} christmas={christmas} />

@@ -291,3 +291,16 @@ model PendingCheckout {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }
+
+// One-time "email me a login link" tokens (only the SHA-256 hash is stored). Valid 20 minutes, single use.
+model LoginToken {
+  id        String    @id @default(cuid())
+  email     String
+  tokenHash String    @unique
+  redirect  String    @default("/")
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
+}

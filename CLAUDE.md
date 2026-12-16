@@ -21,7 +21,7 @@ images), Resend (email), Razorpay (payments), `pdf-lib` (invoices), `sharp` (ima
 Meta Pixel + Meta product feed, Tawk.to chat widget.
 
 ## Environment variables (set in Vercel; see `.env.example`)
-DATABASE_URL, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD (only seeds the first admin), RAZORPAY_WEBHOOK_SECRET, META_CAPI_TOKEN, CRON_SECRET (optional),
+DATABASE_URL, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD (only seeds the first admin), RAZORPAY_WEBHOOK_SECRET, META_CAPI_TOKEN, CRON_SECRET (optional), GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET,
 SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY / SUPABASE_SECRET_KEY / SUPABASE_BUCKET, RESEND_API_KEY,
 RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET, NEXT_PUBLIC_TAWKTO_PROPERTY_ID / WIDGET_ID,
 NEXT_PUBLIC_META_PIXEL_ID (defaults to the hardcoded ID in `MetaPixel.tsx`), NEXT_PUBLIC_SITE_URL,
@@ -49,6 +49,13 @@ CGST+SGST if customer state contains "delhi", else IGST.
   (COD/Prepaid badge, status updates), hero banners (auto-resized via `/api/admin/banner-upload`; homepage shows only the FIRST active banner, no slideshow), reviews
   (need approval), coupons, customers, subscribers (+CSV export), traffic, blog.
 - Auth: customer + admin JWT cookies (`src/lib/auth.ts`); both have forgot/reset password flows.
+- Passwordless customer sign-in (`src/lib/customerSession.ts`): "Email me a login link" (`/api/customer/magic-link` →
+  `LoginToken`, 20 min, single use, max 3 per 15 min; email link opens `/account/magic`, which POSTs the token so
+  email scanners can't use it) and "Continue with Google" (`/api/auth/google` → `/api/auth/google/callback`, env
+  `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`; button hidden until set). Both create the account on first use (random
+  password, empty phone). `SignUpPopup` ("New here?" + Login link) shows 4 s after landing for logged-out visitors,
+  not on account/checkout/cart pages, not while the subscriber-discount popup runs, and not for 7 days after closing.
+  `QuickSignIn` is also on /account/login.
 - Emails: `src/lib/email.ts` (Resend; from orders@samyabysamishtha.com, reply-to care@samyabysamishtha.com,
   admin notifications to npsretailsolutions@gmail.com). Sends are awaited inside `createOrderRecord`
   (Vercel kills fire-and-forget work). Customer confirmation attaches the invoice PDF (`src/lib/invoice.ts`).

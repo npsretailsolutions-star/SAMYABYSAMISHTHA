@@ -382,3 +382,34 @@ export async function sendAdminAlertEmail(subject: string, lines: string[]) {
     "Admin alert email"
   );
 }
+
+/** "Login link" email for passwordless sign-in / sign-up. */
+export async function sendLoginLinkEmail(email: string, link: string) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.warn("RESEND_API_KEY not set — skipping login link email");
+    return false;
+  }
+  const html = `
+    <div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#0b3d3a;">
+      <h2 style="color:#0b3d3a;">Your login link ✨</h2>
+      <p>Tap the button below to log in to Samya By Samishtha. No password needed.</p>
+      <p style="margin:24px 0;text-align:center;">
+        <a href="${esc(link)}" style="background:#c9a24a;color:#0b3d3a;padding:12px 28px;border-radius:999px;text-decoration:none;font-weight:600;">Log in to Samya</a>
+      </p>
+      <p style="font-size:13px;color:#777;">This link works once and expires in 20 minutes. If you didn't ask for it, just ignore this email.</p>
+      <p style="font-size:15px;"><strong>Thank you for shopping with Samya By Samishtha!</strong></p>
+    </div>
+  `;
+  return sendWithRetry(
+    new Resend(apiKey),
+    {
+      from: "Samya By Samishtha <orders@samyabysamishtha.com>",
+      to: email,
+      replyTo: CUSTOMER_SUPPORT_EMAIL,
+      subject: "Your login link — Samya By Samishtha",
+      html,
+    },
+    "Login link email"
+  );
+}
