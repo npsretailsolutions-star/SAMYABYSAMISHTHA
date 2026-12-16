@@ -4,7 +4,8 @@ import { safeRedirect } from "@/lib/customerSession";
 
 /** Starts "Continue with Google" (needs env GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET). */
 export async function GET(req: NextRequest) {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
+  // Trim + strip quotes: a stray space/newline/quote pasted into Vercel makes Google answer "invalid_client".
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim().replace(/^["']|["']$/g, "");
   const origin = req.nextUrl.origin;
   if (!clientId) return NextResponse.redirect(`${origin}/account/login`);
 

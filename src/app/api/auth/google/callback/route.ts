@@ -10,8 +10,8 @@ export async function GET(req: NextRequest) {
   const state = req.nextUrl.searchParams.get("state");
   if (!code || !state || state !== req.cookies.get("sbs_google_state")?.value) return fail("google");
 
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim().replace(/^["']|["']$/g, "");
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim().replace(/^["']|["']$/g, "");
   if (!clientId || !clientSecret) return fail("google");
 
   try {
