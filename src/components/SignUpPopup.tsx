@@ -39,7 +39,7 @@ export default function SignUpPopup({ googleEnabled }: { googleEnabled: boolean 
     } catch {
       // ignore
     }
-    const t = setTimeout(() => setVisible(true), 4000);
+    const t = setTimeout(() => setVisible(true), 300);
     return () => clearTimeout(t);
   }, [googleEnabled, loading, customer, welcomeOfferRunning, blockedPage]);
 

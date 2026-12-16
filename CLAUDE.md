@@ -54,7 +54,7 @@ CGST+SGST if customer state contains "delhi", else IGST.
   email scanners can't use it) and "Continue with Google" (`/api/auth/google` → `/api/auth/google/callback`, env
   `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`; button hidden until set). Both create the account on first use (random
   password, empty phone). Owner wants ONLY Google in the UI — the email-link form is hidden (API kept). `SignUpPopup`
-  ("New here?" + Continue with Google + Login link; hidden until GOOGLE_CLIENT_ID is set) shows 4 s after landing for logged-out visitors,
+  ("New here?" + Continue with Google + Login link; hidden until GOOGLE_CLIENT_ID is set) shows right after landing (~0.3 s) for logged-out visitors,
   not on account/checkout/cart pages, not while the subscriber-discount popup runs, and not for 7 days after closing.
   `QuickSignIn` is also on /account/login.
 - My Account (`/account?tab=orders|addresses|profile`): orders (items, status, tracking), multiple saved addresses
