@@ -25,10 +25,17 @@ export default function SignUpPopup({ googleEnabled }: { googleEnabled: boolean 
   const blockedPage = /^\/(account|checkout|order-confirmation|cart)/.test(pathname || "");
 
   useEffect(() => {
-    if (!googleEnabled || loading || customer || welcomeOfferRunning || blockedPage) return;
+    if (!googleEnabled || loading || customer || blockedPage) return;
     try {
       const closed = Number(localStorage.getItem(DISMISS_KEY) || 0);
       if (closed && Date.now() - closed < DISMISS_DAYS * 86400000) return;
+      // Give way only when the subscriber-discount popup will really show this visit (same checks as
+      // WelcomePopup: not already subscribed, not already shown this session).
+      const welcomeWillShow =
+        welcomeOfferRunning &&
+        !localStorage.getItem("sbs_welcome_subscribed") &&
+        !sessionStorage.getItem("sbs_welcome_popup_shown");
+      if (welcomeWillShow) return;
     } catch {
       // ignore
     }
