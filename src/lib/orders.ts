@@ -6,6 +6,7 @@ import { getActiveOffers } from "@/lib/offersServer";
 import { sendOrderNotificationEmail, sendCustomerOrderConfirmationEmail } from "@/lib/email";
 import type { Product, ProductVariant } from "@prisma/client";
 import { markCartRecovered } from "@/lib/abandonedCart";
+import { rememberOrderAddress } from "@/lib/addresses";
 import { sendMetaEvent, type CapiRequestContext } from "@/lib/metaCapi";
 
 export class OrderValidationError extends Error {
@@ -291,6 +292,20 @@ export async function createOrderRecord(
   };
 
   await markCartRecovered(order.email, order.orderNumber).catch((e) => console.error("Abandoned cart", e));
+  // Logged-in customer: remember this delivery address in My Account → Addresses (and fill a missing phone).
+  if (customerId) {
+    await rememberOrderAddress(customerId, {
+      name: order.customerName,
+      phone: order.phone,
+      address: order.address,
+      city: order.city,
+      state: order.state,
+      pincode: order.pincode,
+    }).catch((e) => console.error("Save address", e));
+    await prisma.customer
+      .updateMany({ where: { id: customerId, phone: "" }, data: { phone: order.phone } })
+      .catch(() => {});
+  }
 
   // Meta Conversions API — same event_id as the browser Pixel on the order-confirmation page (deduplicated).
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://samyabysamishtha.com").replace(/\/$/, "");

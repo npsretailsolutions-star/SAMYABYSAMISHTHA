@@ -57,6 +57,11 @@ CGST+SGST if customer state contains "delhi", else IGST.
   ("New here?" + Continue with Google + Login link; hidden until GOOGLE_CLIENT_ID is set) shows 4 s after landing for logged-out visitors,
   not on account/checkout/cart pages, not while the subscriber-discount popup runs, and not for 7 days after closing.
   `QuickSignIn` is also on /account/login.
+- My Account (`/account?tab=orders|addresses|profile`): orders (items, status, tracking), multiple saved addresses
+  (`CustomerAddress`, `src/lib/addresses.ts`, `/api/customer/addresses[/id]`; Home/Work/Other, edit, delete, make default;
+  the default is mirrored into Customer.address/city/state/pincode for checkout prefill; old single profile address is
+  moved into the list on first load), profile (name, phone; email read-only). Checkout shows saved-address chips when
+  there are 2+; orders by logged-in customers auto-save a new address and fill an empty phone.
 - Emails: `src/lib/email.ts` (Resend; from orders@samyabysamishtha.com, reply-to care@samyabysamishtha.com,
   admin notifications to npsretailsolutions@gmail.com). Sends are awaited inside `createOrderRecord`
   (Vercel kills fire-and-forget work). Customer confirmation attaches the invoice PDF (`src/lib/invoice.ts`).

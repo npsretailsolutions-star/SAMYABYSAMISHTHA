@@ -87,6 +87,20 @@ export default function CheckoutPage() {
       pincode: f.pincode || customer.pincode || "",
     }));
   }, [customer]);
+  // Logged-in customer's saved addresses (My Account → Addresses) to pick from.
+  const [savedAddresses, setSavedAddresses] = useState<
+    { id: string; label: string; name: string; phone: string; address: string; city: string; state: string; pincode: string; isDefault: boolean }[]
+  >([]);
+  useEffect(() => {
+    if (!customer) return;
+    fetch("/api/customer/addresses")
+      .then((r) => (r.ok ? r.json() : { addresses: [] }))
+      .then((d) => setSavedAddresses(d.addresses || []))
+      .catch(() => {});
+  }, [customer]);
+  const pickSavedAddress = (a: (typeof savedAddresses)[number]) =>
+    setForm((f) => ({ ...f, customerName: a.name, phone: a.phone, address: a.address, city: a.city, state: a.state, pincode: a.pincode }));
+
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "RAZORPAY">("RAZORPAY");
   const [submitting, setSubmitting] = useState(false);
   const [error, setErrorState] = useState<string | null>(null);
@@ -413,6 +427,33 @@ export default function CheckoutPage() {
                 </Link>
               )}
             </div>
+            {savedAddresses.length > 1 && (
+              <div>
+                <p className="mb-2 text-xs font-medium text-brand-teal/70">Deliver to a saved address</p>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {savedAddresses.map((a) => {
+                    const active =
+                      form.address === a.address && form.pincode === a.pincode && form.customerName === a.name;
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() => pickSavedAddress(a)}
+                        className={`min-w-[180px] shrink-0 rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
+                          active ? "border-brand-gold bg-brand-gold/10" : "border-brand-teal/15 hover:border-brand-gold/60"
+                        }`}
+                      >
+                        <span className="font-semibold text-brand-teal">{a.label}</span>
+                        {a.isDefault && <span className="ml-1 text-brand-gold-dark">· Default</span>}
+                        <span className="mt-0.5 block text-brand-teal/70 line-clamp-2">
+                          {a.address}, {a.city} – {a.pincode}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Full Name" name="customerName" value={form.customerName} onChange={onChange} required />
               <Field label="Phone" name="phone" value={form.phone} onChange={onChange} required type="tel" />

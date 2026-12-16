@@ -112,6 +112,7 @@ model Customer {
   resetTokenHash    String?
   resetTokenExpires DateTime?
   orders    Order[]
+  addresses CustomerAddress[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -303,4 +304,24 @@ model LoginToken {
   createdAt DateTime  @default(now())
 
   @@index([email, createdAt])
+}
+
+// Saved delivery addresses (My Account → Addresses). The default one is also mirrored into Customer.address/city/
+// state/pincode, which checkout prefills from.
+model CustomerAddress {
+  id         String   @id @default(cuid())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId String
+  label      String   @default("Home") // Home, Work, Other
+  name       String
+  phone      String
+  address    String
+  city       String
+  state      String
+  pincode    String
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([customerId])
 }

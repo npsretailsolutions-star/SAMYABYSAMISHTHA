@@ -51,10 +51,11 @@ export async function PUT(req: NextRequest) {
     data: {
       name: parsed.data.name,
       phone: parsed.data.phone,
-      address: parsed.data.address || null,
-      city: parsed.data.city || null,
-      state: parsed.data.state || null,
-      pincode: parsed.data.pincode || null,
+      // Address fields only when sent (the profile tab sends name + phone; addresses have their own API).
+      ...(parsed.data.address !== undefined && { address: parsed.data.address || null }),
+      ...(parsed.data.city !== undefined && { city: parsed.data.city || null }),
+      ...(parsed.data.state !== undefined && { state: parsed.data.state || null }),
+      ...(parsed.data.pincode !== undefined && { pincode: parsed.data.pincode || null }),
     },
     select: CUSTOMER_SAFE_SELECT,
   });
